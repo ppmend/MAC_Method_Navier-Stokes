@@ -137,12 +137,12 @@ StateField *SetDomain() { // Definindo domínio inicial
   StateField *field;
 
   // Lid-driven cavity
-  params->Nx = 90;
-  params->Ny = 70;
+  params->Nx = 50;
+  params->Ny = 240;
   params->Nt = 10000;
-  params->Lx = 7; // Comprimento do sistema [m]
+  params->Lx = 3; // Comprimento do sistema [m]
   params->Ly = 1;
-  params->t_final = 5.; // Tempo final [s]
+  params->t_final = 2.; // Tempo final [s]
 
   params->density = 1.; // [kg/m^3]
   params->viscosity = 1.e-2; // [Pa.s]
@@ -165,7 +165,7 @@ StateField *SetDomain() { // Definindo domínio inicial
   params->Cp = 1.;
   params->T0 = 20.;
   params->Beta = 0.;
-  params->gy = 9.81;
+  params->gy = 0.;
   params->gx = 0.;
 
   double alpha =  params->condutivity / ( params->density * params->Cp );
@@ -182,13 +182,16 @@ StateField *SetDomain() { // Definindo domínio inicial
       y = params->dy*j;
 
       if ( j == 0 || j == params->Ny-1 ){
-          field->type[cell(i,j)] = CELL_NOSLIP;
+          field->type[cell(i,j)] = CELL_FREESLIP;
       } else if ( i == 0 ){
           field->type[cell(i,j)] = CELL_INFLOW;
       } else if ( i == params->Nx-1 ){
           field->type[cell(i,j)] = CELL_OUTFLOW;
       } else{
 		  field->type[cell(i,j)] = CELL_FLUID;
+		  //int mid = params->Ny / 2;
+          //if(j < mid) field->u[cell_u(i+1,j)]   = 1.0;
+          //else field->u[cell_u(i+1,j)]   = 1.5;
 	  }
 
 
@@ -342,7 +345,7 @@ void SolveNavierStokes(StateField *field, StateField *field_old){
 			// ------------ Cálculo da velocidade não continua ------------
 
 			field->u[cell_u(i+1,j)] = field_old->u[cell_u(i+1,j)] - params->dt * (fu + fuv - kvisco * (u2x + u2y))
-			- params->dt / params->density * (field_old->p[cell(i+1,j)] - field_old->p[cell(i,j)]) / params->dx + params->dt * params->gx * ( params->Beta * ( (field->T[cell(i+1,j)]+field->T[cell(i,j)])/2. - params->T0 ));;
+			- params->dt / params->density * (field_old->p[cell(i+1,j)] - field_old->p[cell(i,j)]) / params->dx + params->dt * params->gx * ( - 1.0 + params->Beta * ( (field->T[cell(i+1,j)]+field->T[cell(i,j)])/2. - params->T0 ));;
 
 		  } // Fim do if(field->type[cell(i+1,j)] & fluid )
 
@@ -402,7 +405,7 @@ void SolveNavierStokes(StateField *field, StateField *field_old){
 			// ------------ Cálculo da velocidade não continua ------------
 
 			field->v[cell_v(i,j+1)] = field_old->v[cell_v(i,j+1)] - params->dt * (fv + fvu - kvisco * (v2x + v2y))
-			- params->dt / params->density * (field_old->p[cell(i,j+1)] - field_old->p[cell(i,j)]) / params->dy + params->dt * params->gy * ( params->Beta * ( (field->T[cell(i,j+1)]+field->T[cell(i,j)])/2. - params->T0 ));
+			- params->dt / params->density * (field_old->p[cell(i,j+1)] - field_old->p[cell(i,j)]) / params->dy + params->dt * params->gy * ( - 1.0 +  params->Beta * ( (field->T[cell(i,j+1)]+field->T[cell(i,j)])/2. - params->T0 ));
 
 		  } // Fim do if(field->type[cell(i,j+1)] & fluid )
 
@@ -540,13 +543,13 @@ void SolvePressao(StateField *field){
 		  if( field->type[cell(i,j)] & CELL_FLUID){
 
 			// Contorno No-slip
-            if(field->type[cell(i,j+1)] & CELL_NOSLIP || field->type[cell(i,j+1)] & CELL_INFLOW)       field->psi[cell(i,j+1)] = field->psi[cell(i,j)];
+            if(field->type[cell(i,j+1)] & (CELL_NOSLIP | CELL_INFLOW | CELL_FREESLIP))       field->psi[cell(i,j+1)] = field->psi[cell(i,j)];
 
-            else if(field->type[cell(i,j-1)] & CELL_NOSLIP || field->type[cell(i,j-1)] & CELL_INFLOW)  field->psi[cell(i,j-1)] = field->psi[cell(i,j)];
+            else if(field->type[cell(i,j-1)] & (CELL_NOSLIP | CELL_INFLOW | CELL_FREESLIP))  field->psi[cell(i,j-1)] = field->psi[cell(i,j)];
 
-            if(field->type[cell(i+1,j)] & CELL_NOSLIP || field->type[cell(i+1,j)] & CELL_INFLOW)       field->psi[cell(i+1,j)] = field->psi[cell(i,j)];
+            if(field->type[cell(i+1,j)] & (CELL_NOSLIP | CELL_INFLOW | CELL_FREESLIP))       field->psi[cell(i+1,j)] = field->psi[cell(i,j)];
 
-            else if(field->type[cell(i-1,j)] & CELL_NOSLIP || field->type[cell(i-1,j)] & CELL_INFLOW)  field->psi[cell(i-1,j)] = field->psi[cell(i,j)];
+            else if(field->type[cell(i-1,j)] & (CELL_NOSLIP | CELL_INFLOW | CELL_FREESLIP))  field->psi[cell(i-1,j)] = field->psi[cell(i,j)];
 
             psi_new = 1.0 / (2.0 * (1.0 + beta)) * ( field->psi[cell(i+1,j)] + field->psi[cell(i-1,j)] + beta * (field->psi[cell(i,j+1)] + field->psi[cell(i,j-1)] )
                                            - params->density * params->dx * params->dx * ( (field->u[cell_u(i+1,j)] - field->u[cell_u(i,j)])/params->dx + (field->v[cell_v(i,j+1)] - field->v[cell_v(i,j)])/params->dy ) );
@@ -582,7 +585,7 @@ void SolvePressao(StateField *field){
 	  }
 	}
 
-    field->p[cell(params->Nx-2,1)] = 0.0;
+    field->p[cell(1,1)] = 0.0;
 }
 
 //-----------------------------------------------------------------------------
@@ -617,19 +620,15 @@ void SetBoundary(StateField *field_old){
         for( int j = 0 ; j < params->Ny ; j++ ){
 
             // Inflow
-            if(field_old->type[cell(i,j)] & CELL_INFLOW){
-               if(j < params->Ny/2) field_old->u[cell_u(i+1,j)]   = 10.0;
-               else field_old->u[cell_u(i+1,j)]   = 1.0;
-               field_old->v[cell_v(i,j)] = - field_old->v[cell_v(i+1,j)];
-               //field_old->T[cell(i,j)] = 0.0;
-            }
+            int mid = params->Ny / 2;
+               if(j < mid) field_old->u[cell_u(1,j)]   = 1.0;
+               else field_old->u[cell_u(1,j)]   = 1.5;
 
-            // Outflow
-            else if(field_old->type[cell(i,j)] & CELL_OUTFLOW){
-               // Impede entrada de fluido
-               field_old->u[cell_u(i,j)] = field_old->u[cell_u(i-1,j)];
-               field_old->v[cell_v(i,j)] = field_old->v[cell_v(i-1,j)];
-               //field_old->T[cell(i,j)] = field_old->T[cell(i-1,j)];
+            if(field_old->type[cell(i,j)] & CELL_INFLOW){
+
+               field_old->v[cell_v(i,j)] = - field_old->v[cell_v(i+1,j)];
+               field_old->v[cell_v(i,j+1)] = - field_old->v[cell_v(i+1,j+1)];
+               //field_old->T[cell(i,j)] = 0.0;
             }
 
             // No-slip
@@ -649,6 +648,42 @@ void SetBoundary(StateField *field_old){
                field_old->v[cell_v(i,j)] = - field_old->v[cell_v(i-1,j)];
             }
 
+            // Free-slip
+            else if(field_old->type[cell(i,j)] & CELL_FREESLIP && field_old->type[cell(i,j-1)] & (CELL_FLUID | CELL_INFLOW | CELL_OUTFLOW)){
+               field_old->u[cell_u(i,j)] = field_old->u[cell_u(i,j-1)];
+               field_old->u[cell_u(i+1,j)] = field_old->u[cell_u(i+1,j-1)];
+               field_old->v[cell_v(i,j)] = 0.0;
+               field_old->v[cell_v(i,j+1)] = - field_old->v[cell_v(i,j-1)];
+               field_old->T[cell(i,j)] = field_old->T[cell(i,j-1)];
+            }
+
+            else if(field_old->type[cell(i,j)] & CELL_FREESLIP && field_old->type[cell(i,j+1)] & (CELL_FLUID | CELL_INFLOW | CELL_OUTFLOW)){
+               field_old->u[cell_u(i,j)] = field_old->u[cell_u(i,j+1)];
+               field_old->u[cell_u(i+1,j)] = field_old->u[cell_u(i+1,j+1)];
+               field_old->v[cell_v(i,j+1)] = 0.0;
+               field_old->v[cell_v(i,j)] = - field_old->v[cell_v(i,j+2)];
+               field_old->T[cell(i,j)] = field_old->T[cell(i,j+1)];
+            }
+
+            else if(field_old->type[cell(i,j)] & CELL_FREESLIP && field_old->type[cell(i+1,j)] & CELL_FLUID){
+               field_old->v[cell_v(i,j)] = field_old->v[cell_v(i+1,j)];
+               //field_old->u[cell_u(i,j)] = - field_old->u[cell_u(i+2,j)];
+               field_old->T[cell(i,j)] = field_old->T[cell(i+1,j)];
+            }
+
+            else if(field_old->type[cell(i,j)] & CELL_FREESLIP && field_old->type[cell(i-1,j)] & CELL_FLUID){
+               field_old->v[cell_v(i,j)] = field_old->v[cell_v(i-1,j)];
+               //field_old->u[cell_u(i+1,j)] = - field_old->u[cell_u(i-1,j)];
+               field_old->T[cell(i,j)] = field_old->T[cell(i-1,j)];
+            }
+
+            // Outflow
+            else if(field_old->type[cell(i,j)] & CELL_OUTFLOW){
+               field_old->u[cell_u(i,j)] = field_old->u[cell_u(i-1,j)];
+               field_old->v[cell_v(i,j)] = field_old->v[cell_v(i-1,j)];
+               field_old->T[cell(i,j)] = field_old->T[cell(i-1,j)];
+            }
+
         }
     }
 
@@ -664,7 +699,7 @@ void GetStability(StateField *field){
   double alpha = params->condutivity / ( params->density * params->Cp );
 
   dt = params->dt;
-  dt1 = fmin(params->dx/20., params->dy/20.);
+  dt1 = fmin(params->dx/1.5, params->dy/1.5);
   dt2 = 1./(2.*kvisco) / ( 1./(params->dx*params->dx) + 1./(params->dy*params->dy) );
   dt3 = 1./(2.*alpha) / ( 1./(params->dx*params->dx) + 1./(params->dy*params->dy) );
 
