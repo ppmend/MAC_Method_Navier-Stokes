@@ -1,17 +1,17 @@
 //-----------------------------------------------------------------------------
 /*
-   Universidade Federal de Uberl‚ndia
-   Faculdade de Engenharia QuÌmica
+   Universidade Federal de Uberl√¢ndia
+   Faculdade de Engenharia Qu√≠mica
 
 Data: 07/03/2026
-Autor: Pedro Paulo Nogueira MendonÁa
+Autor: Pedro Paulo Nogueira Mendon√ßa
 
-Resolve as Eqs. de Navier-Stokes e a Eq. do Calor 2D com a hipÛtese
-de Boussinesq via mÈtodo da ProjeÁ„o em uma malha deslocada com um
-esquema de diferenÁas finitas em um domÌnio [0,Lx] x [0, Ly].
+Resolve as Eqs. de Navier-Stokes e a Eq. do Calor 2D com a hip√≥tese
+de Boussinesq via m√©todo da Proje√ß√£o em uma malha deslocada com um
+esquema de diferen√ßas finitas em um dom√≠nio [0,Lx] x [0, Ly].
 
-Resolve a EquaÁ„o de Poisson para a correÁ„o da Press„o
-via MÈtodo de Gauss-Seidel e SOR.
+Resolve a Equa√ß√£o de Poisson para a corre√ß√£o da Press√£o
+via M√©todo de Gauss-Seidel e SOR.
 */
 //-----------------------------------------------------------------------------
 // Bibliotecas do sistema
@@ -27,7 +27,7 @@ typedef struct {
   int *type;
   double *u;
   double *v;
-  double *psi; // CorreÁ„o da press„o
+  double *psi; // Corre√ß√£o da press√£o
   double *p;
   double *T;
 } StateField;
@@ -59,7 +59,7 @@ typedef struct {
   int ItTotal;
 } params_t;
 
-params_t *params; // InformaÁ„o global
+params_t *params; // Informa√ß√£o global
 
 //-----------------------------------------------------------------------------
 // Macros
@@ -82,7 +82,7 @@ params_t *params; // InformaÁ„o global
 
 //-----------------------------------------------------------------------------
 
-// DeclaraÁ„o de funÁıes
+// Declara√ß√£o de fun√ß√µes
 
 StateField *SetDomain();
 void Solver(StateField *field);
@@ -105,9 +105,9 @@ StateField *fieldCopy(StateField *field);
 
 int main() {
 
-  params = calloc(1, sizeof(params_t)); // Papr‚metros globais
+  params = calloc(1, sizeof(params_t)); // Papr√¢metros globais
 
-  // DeclaraÁ„o das vari·veis
+  // Declara√ß√£o das vari√°veis
   StateField *field;
 
   field = SetDomain();
@@ -132,7 +132,7 @@ int main() {
 
 //-----------------------------------------------------------------------------
 
-StateField *SetDomain() { // Definindo domÌnio inicial
+StateField *SetDomain() { // Definindo dom√≠nio inicial
 
   StateField *field;
 
@@ -158,8 +158,8 @@ StateField *SetDomain() { // Definindo domÌnio inicial
 
   params->dt = params->t_final/params->Nt;
 
-  double T1 = 0.;  // ∫C
-  double T2 = 0.; // ∫C
+  double T1 = 0.;  // ¬∫C
+  double T2 = 0.; // ¬∫C
 
   params->condutivity = 1.e-2;
   params->Cp = 1.;
@@ -181,13 +181,15 @@ StateField *SetDomain() { // Definindo domÌnio inicial
       x = params->dx*i;
       y = params->dy*j;
 
-      if ( j == 0 || j == params->Ny-1 ){
-          field->type[cell(i,j)] = CELL_FREESLIP;
+      if ( i == params->Nx-1 ){
+          field->type[cell(i,j)] = CELL_OUTFLOW;
       } else if ( i == 0 ){
           field->type[cell(i,j)] = CELL_INFLOW;
-      } else if ( i == params->Nx-1 ){
-          field->type[cell(i,j)] = CELL_OUTFLOW;
-      } else{
+      } else if ( j == 0 || j == params->Ny-1 ){
+          field->type[cell(i,j)] = CELL_FREESLIP;
+      } // else if ( i == params->Nx-1 ){
+        //  field->type[cell(i,j)] = CELL_OUTFLOW;
+      else{
 		  field->type[cell(i,j)] = CELL_FLUID;
 		  //int mid = params->Ny / 2;
           //if(j < mid) field->u[cell_u(i+1,j)]   = 1.0;
@@ -220,35 +222,35 @@ void Solver(StateField *field){
 
 	field_old = fieldCopy(field); // representa o tempo anterior (n <- n+1)
 
-	// ------------ RESOLVE A DISTRIBUI«√O DE TEMPERATURAS ------------
+	// ------------ RESOLVE A DISTRIBUI√á√ÉO DE TEMPERATURAS ------------
 
         //SolveHeat(field, field_old);
         //SetBoundary(field);
 
-	// ------------ RESOLVE A VELOCIDADE N√O CONTÕNUA DE NAVIER STOKES-BOUSSINESQ ------------
+	// ------------ RESOLVE A VELOCIDADE N√ÉO CONT√çNUA DE NAVIER STOKES-BOUSSINESQ ------------
 
-        SolveNavierStokes(field, field_old); // Utiliza da press„o no tempo (n)
+        SolveNavierStokes(field, field_old); // Utiliza da press√£o no tempo (n)
         SetBoundary(field);
 
-	// ------------ EQUA«√O DE POISSON PARA A PRESS√O ------------
+	// ------------ EQUA√á√ÉO DE POISSON PARA A PRESS√ÉO ------------
 
-        SolvePressao(field); // Corrige a press„o para o tempo (n+1)
+        SolvePressao(field); // Corrige a press√£o para o tempo (n+1)
 
 	// ------------ CORRIGINDO A VELOCIDADE ------------
 
-        SolveVelocidadeContinua(field); // Corrige a velocidade com a press„o no tempo (n+1)
+        SolveVelocidadeContinua(field); // Corrige a velocidade com a press√£o no tempo (n+1)
         //SetBoundary(field);
 
-    //write_vtk(field, cycle); // Salva os campos de velocidade e press„o.
+    //write_vtk(field, cycle); // Salva os campos de velocidade e press√£o.
     if ( cycle % 20 == 0 ) {
 	  printf("\nSave OUTPUT: %i", n_print);
 
-		write_vtk(field, n_print++); // Salva os campos de velocidade e press„o.
+		write_vtk(field, n_print++); // Salva os campos de velocidade e press√£o.
 	}
 
 	freeField(field_old);
 
-	memset(field->psi, 0, params->Nx*params->Ny*sizeof(double)); // Reinicializa psi para o prÛximo passo
+	memset(field->psi, 0, params->Nx*params->Ny*sizeof(double)); // Reinicializa psi para o pr√≥ximo passo
 
 	double mass_in = 0.0, mass_out = 0.0;
 
@@ -272,15 +274,15 @@ void SolveNavierStokes(StateField *field, StateField *field_old){
   double x, y;
 
   double ue, ve; // sinal do escoamento
-  double Pe; // n˙mero de Peclet
+  double Pe; // n√∫mero de Peclet
   double kvisco = params->viscosity / params->density;
 
-  double udir, uesq, fu; // par‚metros para c·lculo de d(u^2)/dx
-  double unor, usul, fuv; // par‚metros para c·lculo de d(uv)/dy
+  double udir, uesq, fu; // par√¢metros para c√°lculo de d(u^2)/dx
+  double unor, usul, fuv; // par√¢metros para c√°lculo de d(uv)/dy
   double u2x, u2y; // termos viscosos
 
-  double vdir, vesq, fv; // par‚metros para c·lculo de d(v^2)/dx
-  double vnor, vsul, fvu; // par‚metros para c·lculo de d(vu)/dy
+  double vdir, vesq, fv; // par√¢metros para c√°lculo de d(v^2)/dx
+  double vnor, vsul, fvu; // par√¢metros para c√°lculo de d(vu)/dy
   double v2x, v2y; // termos viscosos
 
     for( int i = 1 ; i < params->Nx-1 ; i++ ){
@@ -290,10 +292,10 @@ void SolveNavierStokes(StateField *field, StateField *field_old){
 
 		if ( field->type[cell(i,j)] & CELL_FLUID ) {
 
-		  // Eq. da cons. da quant. de movimento na direÁ„o x
+		  // Eq. da cons. da quant. de movimento na dire√ß√£o x
 		  if ( field->type[cell(i+1,j)] & CELL_FLUID || field->type[cell(i+1,j)] & CELL_OUTFLOW ) {
 
-			// ------------ C·lculo de d(u2)/dx ------------
+			// ------------ C√°lculo de d(u2)/dx ------------
 
 			// Calcula (uu)_{i+1} = "udir"
 			ue = 0.5 * (field_old->u[cell_u(i+2,j)] + field_old->u[cell_u(i+1,j)]);
@@ -315,7 +317,7 @@ void SolveNavierStokes(StateField *field, StateField *field_old){
 			fu = (udir - uesq) / params->dx;
 
 
-			// ------------ C·lculo de d(uv)/dy ------------
+			// ------------ C√°lculo de d(uv)/dy ------------
 
 			// Calcula (uv)_{j+1} = "unor"
 			ve = 0.5 * (field_old->v[cell_v(i+1,j+1)] + field_old->v[cell_v(i,j+1)]);
@@ -336,13 +338,13 @@ void SolveNavierStokes(StateField *field, StateField *field_old){
 			// Calcula ((uv)_{j+1} - (uv)_j)/dx = "fuv"
 			fuv = (unor - usul) / params->dy;
 
-			// ------------ C·lculo dos termos viscosos ------------
-			// Perceba que todos os termos est„o no tempo anterior (n)
+			// ------------ C√°lculo dos termos viscosos ------------
+			// Perceba que todos os termos est√£o no tempo anterior (n)
 
 			u2x = (field_old->u[cell_u(i+2,j)] - 2.0 * field_old->u[cell_u(i+1,j)] + field_old->u[cell_u(i,j)]) / (params->dx * params->dx);
 			u2y = (field_old->u[cell_u(i+1,j+1)] - 2.0 * field_old->u[cell_u(i+1,j)] + field_old->u[cell_u(i+1,j-1)]) / (params->dy * params->dy);
 
-			// ------------ C·lculo da velocidade n„o continua ------------
+			// ------------ C√°lculo da velocidade n√£o continua ------------
 
 			field->u[cell_u(i+1,j)] = field_old->u[cell_u(i+1,j)] - params->dt * (fu + fuv - kvisco * (u2x + u2y))
 			- params->dt / params->density * (field_old->p[cell(i+1,j)] - field_old->p[cell(i,j)]) / params->dx + params->dt * params->gx * ( - 1.0 + params->Beta * ( (field->T[cell(i+1,j)]+field->T[cell(i,j)])/2. - params->T0 ));;
@@ -350,10 +352,10 @@ void SolveNavierStokes(StateField *field, StateField *field_old){
 		  } // Fim do if(field->type[cell(i+1,j)] & fluid )
 
 
-		  // Eq. da cons. da quant. de movimento na direÁ„o y
+		  // Eq. da cons. da quant. de movimento na dire√ß√£o y
 		  if ( field->type[cell(i,j+1)] & CELL_FLUID || field->type[cell(i,j+1)] & CELL_OUTFLOW ) {
 
-			// ------------ C·lculo de d(v2)/dy ------------
+			// ------------ C√°lculo de d(v2)/dy ------------
 
 			// Calcula (vv)_{j+1} = "vnor"
 			ve = 0.5 * (field_old->v[cell_v(i,j+2)] + field_old->v[cell_v(i,j+1)]);
@@ -375,7 +377,7 @@ void SolveNavierStokes(StateField *field, StateField *field_old){
 			fv = (vnor - vsul) / params->dy;
 
 
-			// ------------ C·lculo de d(vu)/dx ------------
+			// ------------ C√°lculo de d(vu)/dx ------------
 
 			// Calcula (vu)_{i+1} = "vesq"
 			ue = 0.5 * (field_old->u[cell_u(i+1,j+1)] + field_old->u[cell_u(i+1,j)]);
@@ -396,13 +398,13 @@ void SolveNavierStokes(StateField *field, StateField *field_old){
 			// Calcula ((vu)_{i+1} - (vu)_i)/dx = "fvu"
 			fvu = (vesq - vdir) / params->dx;
 
-			// ------------ C·lculo dos termos viscosos ------------
-			// Perceba que todos os termos est„o no tempo anterior (n)
+			// ------------ C√°lculo dos termos viscosos ------------
+			// Perceba que todos os termos est√£o no tempo anterior (n)
 
 			v2x = (field_old->v[cell_v(i+1,j+1)] - 2.0 * field_old->v[cell_v(i,j+1)] + field_old->v[cell_v(i-1,j+1)]) / (params->dx * params->dx);
 			v2y = (field_old->v[cell_v(i,j+2)] - 2.0 * field_old->v[cell_v(i,j+1)] + field_old->v[cell_v(i,j)]) / (params->dy * params->dy);
 
-			// ------------ C·lculo da velocidade n„o continua ------------
+			// ------------ C√°lculo da velocidade n√£o continua ------------
 
 			field->v[cell_v(i,j+1)] = field_old->v[cell_v(i,j+1)] - params->dt * (fv + fvu - kvisco * (v2x + v2y))
 			- params->dt / params->density * (field_old->p[cell(i,j+1)] - field_old->p[cell(i,j)]) / params->dy + params->dt * params->gy * ( - 1.0 +  params->Beta * ( (field->T[cell(i,j+1)]+field->T[cell(i,j)])/2. - params->T0 ));
@@ -424,8 +426,8 @@ void SolveHeat(StateField *field, StateField *field_old){
   double ue, ve; // sinal do escoamento
   double alpha = params->condutivity / ( params->density * params->Cp );
 
-  double uTdir, uTesq, fuT; // par‚metros para c·lculo de d(u^2)/dx
-  double vTnor, vTsul, fvT; // par‚metros para c·lculo de d(uv)/dy
+  double uTdir, uTesq, fuT; // par√¢metros para c√°lculo de d(u^2)/dx
+  double vTnor, vTsul, fvT; // par√¢metros para c√°lculo de d(uv)/dy
   double T2x, T2y; // termos viscosos
 
   double errorIt;
@@ -445,10 +447,10 @@ void SolveHeat(StateField *field, StateField *field_old){
 
 		if ( field->type[cell(i,j)] & CELL_FLUID ) {
 
-            field_old->T[cell(i,params->Ny-1)] = field_old->T[cell(i,params->Ny-2)]; // Parede superior adiab·tica
-            field_old->T[cell(i,0)] = field_old->T[cell(i,1)]; // Parede superior adiab·tica
+            field_old->T[cell(i,params->Ny-1)] = field_old->T[cell(i,params->Ny-2)]; // Parede superior adiab√°tica
+            field_old->T[cell(i,0)] = field_old->T[cell(i,1)]; // Parede superior adiab√°tica
 
-			// ------------ C·lculo de d(uT)/dx ------------
+			// ------------ C√°lculo de d(uT)/dx ------------
 
 			// Calcula (uT)_{i+1} = "uTdir"
 			ue = field_old->u[cell_u(i+1,j)];
@@ -468,7 +470,7 @@ void SolveHeat(StateField *field, StateField *field_old){
 			fuT = (uTdir - uTesq) / params->dx;
 
 
-			// ------------ C·lculo de d(vT)/dy ------------
+			// ------------ C√°lculo de d(vT)/dy ------------
 
 			// Calcula (vT)_{j+1} = "vTnor"
 			ve = field_old->v[cell_v(i,j+1)];
@@ -487,18 +489,18 @@ void SolveHeat(StateField *field, StateField *field_old){
 			// Calcula ((vT)_{j+1} - (vT)_j)/dx = "fvT"
 			fvT = (vTnor - vTsul) / params->dy;
 
-			// ------------ C·lculo dos termos difusivos ------------
-			// Perceba que todos os termos est„o no tempo anterior (n)
+			// ------------ C√°lculo dos termos difusivos ------------
+			// Perceba que todos os termos est√£o no tempo anterior (n)
 
 			T2x = (field_old->T[cell(i+1,j)] - 2.0 * field_old->T[cell(i,j)] + field_old->T[cell(i-1,j)]) / (params->dx * params->dx);
 			T2y = (field_old->T[cell(i,j+1)] - 2.0 * field_old->T[cell(i,j)] + field_old->T[cell(i,j-1)]) / (params->dy * params->dy);
 
-			// ------------ C·lculo da Temperatura no tempo (n+1) ------------
+			// ------------ C√°lculo da Temperatura no tempo (n+1) ------------
 
 			T_new = field_old->T[cell(i,j)] - params->dt * (fuT + fvT - alpha * (T2x + T2y));
 
 		T_old = field->T[cell(i,j)];
-        T_sor = T_old + omega*(T_new - T_old); // AplicaÁ„o do SOR
+        T_sor = T_old + omega*(T_new - T_old); // Aplica√ß√£o do SOR
 
         errorIt = fmax(errorIt , fabs(T_sor - T_old));
 
@@ -530,7 +532,7 @@ void SolvePressao(StateField *field){
     for( int It = 0; It < ITMAX ; It++ ){
 	  errorIt = 0.;
 
-      // referÍncia (remove singularidade)
+      // refer√™ncia (remove singularidade)
       //field->psi[cell(0,0)] = 0.0;
 
 	  for( int i = 0 ; i < params->Nx ; i++ ){
@@ -538,7 +540,7 @@ void SolvePressao(StateField *field){
 
 		  psi_new = field->psi[cell(i,j)];
 
-          // AlgorÌtimo via Gauss-Seidel e SOR
+          // Algor√≠timo via Gauss-Seidel e SOR
 
 		  if( field->type[cell(i,j)] & CELL_FLUID){
 
@@ -555,7 +557,7 @@ void SolvePressao(StateField *field){
                                            - params->density * params->dx * params->dx * ( (field->u[cell_u(i+1,j)] - field->u[cell_u(i,j)])/params->dx + (field->v[cell_v(i,j+1)] - field->v[cell_v(i,j)])/params->dy ) );
 
 		    psi_old = field->psi[cell(i,j)];
-            psi_sor = psi_old + omega*(psi_new - psi_old); // AplicaÁ„o do SOR
+            psi_sor = psi_old + omega*(psi_new - psi_old); // Aplica√ß√£o do SOR
 
             errorIt = fmax(errorIt , fabs(psi_sor - psi_old));
 
@@ -566,13 +568,13 @@ void SolvePressao(StateField *field){
 	  }
 
 	  if( errorIt < TOL){
-		printf("\nA convergencia no tempo t = %.5f foi alcancada apos %d iteraÁıes", params->t, It);
+		printf("\nA convergencia no tempo t = %.5f foi alcancada apos %d itera√ß√µes", params->t, It);
 		params->ItTotal = params->ItTotal + It;
 		break;
 	  }
 	}
 
-	// ------------ CORRIGINDO A PRESS√O ------------
+	// ------------ CORRIGINDO A PRESS√ÉO ------------
 
 	for( int i = 0 ; i < params->Nx ; i++ ){
 	  for( int j = 0 ; j < params->Ny ; j++ ){
@@ -614,8 +616,8 @@ void SetBoundary(StateField *field_old){
 
     for( int i = 0 ; i < params->Nx ; i++ ){
 
-      //field_old->T[cell(i,params->Ny-1)] = field_old->T[cell(i,params->Ny-2)]; // Parede superior adiab·tica
-      //field_old->T[cell(i,0)] = field_old->T[cell(i,1)]; // Parede superior adiab·tica
+      //field_old->T[cell(i,params->Ny-1)] = field_old->T[cell(i,params->Ny-2)]; // Parede superior adiab√°tica
+      //field_old->T[cell(i,0)] = field_old->T[cell(i,1)]; // Parede superior adiab√°tica
 
         for( int j = 0 ; j < params->Ny ; j++ ){
 
@@ -629,6 +631,13 @@ void SetBoundary(StateField *field_old){
                field_old->v[cell_v(i,j)] = - field_old->v[cell_v(i+1,j)];
                field_old->v[cell_v(i,j+1)] = - field_old->v[cell_v(i+1,j+1)];
                //field_old->T[cell(i,j)] = 0.0;
+            }
+
+            // Outflow
+            else if(field_old->type[cell(i,j)] & CELL_OUTFLOW){
+               field_old->u[cell_u(i,j)] = field_old->u[cell_u(i-1,j)];
+               field_old->v[cell_v(i,j)] = field_old->v[cell_v(i-1,j)];
+               field_old->T[cell(i,j)] = field_old->T[cell(i-1,j)];
             }
 
             // No-slip
@@ -661,7 +670,6 @@ void SetBoundary(StateField *field_old){
                field_old->u[cell_u(i,j)] = field_old->u[cell_u(i,j+1)];
                field_old->u[cell_u(i+1,j)] = field_old->u[cell_u(i+1,j+1)];
                field_old->v[cell_v(i,j+1)] = 0.0;
-               field_old->v[cell_v(i,j)] = - field_old->v[cell_v(i,j+2)];
                field_old->T[cell(i,j)] = field_old->T[cell(i,j+1)];
             }
 
@@ -677,12 +685,7 @@ void SetBoundary(StateField *field_old){
                field_old->T[cell(i,j)] = field_old->T[cell(i-1,j)];
             }
 
-            // Outflow
-            else if(field_old->type[cell(i,j)] & CELL_OUTFLOW){
-               field_old->u[cell_u(i,j)] = field_old->u[cell_u(i-1,j)];
-               field_old->v[cell_v(i,j)] = field_old->v[cell_v(i-1,j)];
-               field_old->T[cell(i,j)] = field_old->T[cell(i-1,j)];
-            }
+
 
         }
     }
@@ -703,7 +706,7 @@ void GetStability(StateField *field){
   dt2 = 1./(2.*kvisco) / ( 1./(params->dx*params->dx) + 1./(params->dy*params->dy) );
   dt3 = 1./(2.*alpha) / ( 1./(params->dx*params->dx) + 1./(params->dy*params->dy) );
 
-  printf("O passo de tempo escolhido È dt = %f\n\ndt1 = %f\ndt2 = %f\ndt3 = %f", dt, dt1, dt2, dt3);
+  printf("O passo de tempo escolhido √© dt = %f\n\ndt1 = %f\ndt2 = %f\ndt3 = %f", dt, dt1, dt2, dt3);
 
   //dtmin = fmin(dt1, dt2);
   dtmin = fmin(dt2, dt3); // Desconsiderando dt1
@@ -716,7 +719,7 @@ void GetStability(StateField *field){
   }
 
   else{
-    printf("\n\nCONDICAO DE ESTABILIDADE N√O SATISFEITA =( \n\n");
+    printf("\n\nCONDICAO DE ESTABILIDADE N√ÉO SATISFEITA =( \n\n");
     freeField(field);
     free(params);
     exit(1);
@@ -738,7 +741,7 @@ void write_vtk(StateField *field, int frame) {
   }
 
   // --------------------------------------------------------------
-  // CabeÁalho
+  // Cabe√ßalho
   // --------------------------------------------------------------
   fprintf(fp, "# vtk DataFile Version 2.0\n");
   fprintf(fp, "PPFlow\n");
@@ -767,7 +770,7 @@ void write_vtk(StateField *field, int frame) {
   fprintf(fp, "POINT_DATA %d\n", (params->Nx+1)*(params->Ny+1));
 
   // ==============================================================
-  // u interpolado nos nÛs
+  // u interpolado nos n√≥s
   // ==============================================================
   fprintf(fp, "SCALARS u double 1\n");
   fprintf(fp, "LOOKUP_TABLE default\n");
@@ -784,7 +787,7 @@ void write_vtk(StateField *field, int frame) {
   }
 
   // ==============================================================
-  // v interpolado nos nÛs
+  // v interpolado nos n√≥s
   // ==============================================================
   fprintf(fp, "SCALARS v double 1\n");
   fprintf(fp, "LOOKUP_TABLE default\n");
@@ -801,7 +804,7 @@ void write_vtk(StateField *field, int frame) {
   }
 
   // ==============================================================
-  // press„o nos nÛs
+  // press√£o nos n√≥s
   // ==============================================================
   fprintf(fp, "SCALARS pressao double 1\n");
   fprintf(fp, "LOOKUP_TABLE default\n");
@@ -818,7 +821,7 @@ void write_vtk(StateField *field, int frame) {
   }
 
   // ==============================================================
-  // Temperatura nos nÛs
+  // Temperatura nos n√≥s
   // ==============================================================
   fprintf(fp, "SCALARS temperatura double 1\n");
   fprintf(fp, "LOOKUP_TABLE default\n");
@@ -835,7 +838,7 @@ void write_vtk(StateField *field, int frame) {
   }
 
   // ==============================================================
-  // psi nos nÛs
+  // psi nos n√≥s
   // ==============================================================
   fprintf(fp, "SCALARS psi double 1\n");
   fprintf(fp, "LOOKUP_TABLE default\n");
@@ -852,7 +855,7 @@ void write_vtk(StateField *field, int frame) {
   }
 
   // ==============================================================
-  // type (tipo da cÈlula) nos nÛs
+  // type (tipo da c√©lula) nos n√≥s
   // ==============================================================
   fprintf(fp, "SCALARS type double 1\n");
   fprintf(fp, "LOOKUP_TABLE default\n");
@@ -1000,3 +1003,4 @@ StateField *fieldCopy(StateField *field) {
 }
 
 //-----------------------------------------------------------------------------
+
